@@ -1,0 +1,2 @@
+Este archivo debe contener la descripción de los nodos y recursos que se deben importar en Node-RED para que el flujo funcione correctamente.
+

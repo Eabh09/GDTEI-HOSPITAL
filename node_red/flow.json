@@ -1,0 +1,171 @@
+[
+    {
+        "id": "3483aceb4bdedeef",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "253444d94144c997",
+        "type": "serial in",
+        "z": "3483aceb4bdedeef",
+        "name": "",
+        "serial": "c60af75d44b97748",
+        "x": 170,
+        "y": 440,
+        "wires": [
+            [
+                "2be6e465104fbc1d",
+                "7f7df26bca59482d"
+            ]
+        ]
+    },
+    {
+        "id": "2be6e465104fbc1d",
+        "type": "function",
+        "z": "3483aceb4bdedeef",
+        "name": "function 1",
+        "func": "// 1. Convertir el Buffer del serial a String limpio (\"hola\")\nlet texto = msg.payload.toString().trim();\n\n// 2. Estructurar el cuerpo de la petición HTTP (JSON)\nmsg.payload = {\n    dato: texto\n};\n\n// 3. Configurar cabeceras para avisar que enviamos un JSON\nmsg.headers = {\n    \"Content-Type\": \"application/json\"\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 440,
+        "wires": [
+            [
+                "fe40e8d50529a524"
+            ]
+        ]
+    },
+    {
+        "id": "fe40e8d50529a524",
+        "type": "websocket out",
+        "z": "3483aceb4bdedeef",
+        "name": "",
+        "server": "a85047f371215874",
+        "client": "",
+        "x": 590,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "7f7df26bca59482d",
+        "type": "function",
+        "z": "3483aceb4bdedeef",
+        "name": "function 2",
+        "func": "let datos_json;\n\n// 1. Convertir el mensaje que viene del serial a JSON de forma segura\ntry {\n    if (typeof msg.payload === \"string\") {\n        datos_json = JSON.parse(msg.payload);\n    } else {\n        datos_json = msg.payload;\n    }\n} catch (error) {\n    // Si lo que viene del serial no es un JSON válido (texto plano o ruido),\n    // lo metemos dentro de un objeto estructurado para que no falle la columna JSON\n    datos_json = { mensaje_crudo: msg.payload };\n}\n\n// 2. Definir el Query para la tabla 'pureba'\n// Nota cómo encerramos \"1\" y \"2\" en comillas dobles por ser números\nmsg.query = 'INSERT INTO Prueba (\"1\", \"2\") VALUES ($1, $2);';\n\n// 3. Generar los parámetros para los marcadores $1 y $2\n// $1 -> El timestamp actual generado en Node-RED (en formato ISO compatible con Postgres)\n// $2 -> El objeto JSON convertido a texto estructurado\nconst timestamp_actual = new Date().toISOString();\nconst json_para_bd = JSON.stringify(datos_json);\n\nmsg.params = [\n    timestamp_actual, // Esto ocupará el lugar de $1 (columna \"1\")\n    json_para_bd      // Esto ocupará el lugar de $2 (columna \"2\")\n];\n\n// Enviamos el mensaje preparado al nodo de PostgreSQL\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 360,
+        "wires": [
+            [
+                "5f5d0fa3cad721df"
+            ]
+        ]
+    },
+    {
+        "id": "5f5d0fa3cad721df",
+        "type": "postgresql",
+        "z": "3483aceb4bdedeef",
+        "name": "",
+        "query": "SELECT * FROM ;",
+        "postgreSQLConfig": "ab0f7e82d48ddfce",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 590,
+        "y": 360,
+        "wires": [
+            [
+                "dff504f03c85d989"
+            ]
+        ]
+    },
+    {
+        "id": "dff504f03c85d989",
+        "type": "debug",
+        "z": "3483aceb4bdedeef",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 740,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "c60af75d44b97748",
+        "type": "serial-port",
+        "name": "",
+        "serialport": "com4",
+        "serialbaud": "115200",
+        "databits": 8,
+        "parity": "none",
+        "stopbits": 1,
+        "waitfor": "",
+        "dtr": "none",
+        "rts": "none",
+        "cts": "none",
+        "dsr": "none",
+        "newline": "\\n",
+        "bin": "false",
+        "out": "char",
+        "addchar": "",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "a85047f371215874",
+        "type": "websocket-listener",
+        "path": "/ws/test",
+        "wholemsg": "false"
+    },
+    
+    { 
+        "id": "ab0f7e82d48ddfce",
+        "type": "postgreSQLConfig",
+        "name": "",
+        "host": "aws-1-us-west-2.pooler.supabase.com",
+        "hostFieldType": "str",
+        "port": "6543",
+        "portFieldType": "num",
+        "database": "postgres",
+        "databaseFieldType": "str",
+        "ssl": "true",
+        "sslFieldType": "bool",
+        "applicationName": "",
+        "applicationNameType": "str",
+        "max": 10,
+        "maxFieldType": "num",
+        "idle": 1000,
+        "idleFieldType": "num",
+        "connectionTimeout": 10000,
+        "connectionTimeoutFieldType": "num",
+        "user": "postgres.ndwgbbrynqhfrvdumpaw",
+        "userFieldType": "str",
+        "password": "Aqui_va_tu_password",
+        "passwordFieldType": "str"
+    },
+    {
+        "id": "958fdb110cc150d8",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-serialport": "2.0.3",
+            "node-red-contrib-postgresql": "0.15.4"
+        }
+    }
+]
